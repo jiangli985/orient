@@ -1,25 +1,16 @@
 #include "enemy.h"
 #include "motion.h"
 void Enemy::normal() {
-    if (shoot_timer < 0.5F) return;
+    if (shoot_timer < 0.2F) return;
     shoot_timer = 0.0F;
 
     constexpr float low = 60.0F * DEG2RAD;
-    constexpr float high = 120.0F * DEG2RAD;
+    constexpr int range = 60; // 60° ~ 120° 共 60° 宽
 
-    static float fire_angle = PI / 2.0F;
-    static float dir = -1.0F;
-    spell_manager.add_spell({0.0F, 0.0F, 16.0F, 16.0F},
+    const float fire_angle = low + GetRandomValue(0, range) * DEG2RAD;
+    spell_manager.add_enemy_spell({0.0F, 0.0F, 16.0F, 16.0F},
                             {position.x + 24.0F, position.y + 40.0F},
-                            {0.0F, 400.0F}, motion, fire_angle, spell_manager.red_texture);
-    fire_angle += dir * 10.0F * DEG2RAD;
-    if (fire_angle > high) {
-        fire_angle = high;
-        dir = -1.0F;
-    } else if (fire_angle < low) {
-        fire_angle = low;
-        dir = 1.0F;
-    }
+                            {0.0F, 400.0F}, motion_scatter, fire_angle);
 }
 
 

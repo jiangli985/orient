@@ -17,42 +17,69 @@ SpellManager::~SpellManager() {
 }
 
 void SpellManager::update() {
-    for (auto it = spells.begin(); it != spells.end();) {
+    for (auto it = player_spells.begin(); it != player_spells.end();) {
         it->update();
 
         const Rectangle rec{it->position.x, it->position.y, it->frame_rec.width, it->frame_rec.height};
         if (CheckCollisionRecs(rec, BATTLE_AREA)) {
             ++it;
         } else {
-            it = spells.erase(it); // 离开战斗区即清理
+            it = player_spells.erase(it); // 离开战斗区即清理
+        }
+    }
+    for (auto it = enemy_spells.begin(); it != enemy_spells.end();) {
+        it->update();
+
+        const Rectangle rec{it->position.x, it->position.y, it->frame_rec.width, it->frame_rec.height};
+        if (CheckCollisionRecs(rec, BATTLE_AREA)) {
+            ++it;
+        } else {
+            it = enemy_spells.erase(it); // 离开战斗区即清理
         }
     }
 }
 
 void SpellManager::draw() const {
-    for (const auto& spell : spells) {
+    for (const auto& spell : enemy_spells) {
+        spell.draw();
+    }
+    for (const auto& spell : player_spells) {
         spell.draw();
     }
 }
 
-void SpellManager::add_spell(
+void SpellManager::add_player_spell(
+        const Rectangle frame_rec,
+        const Vector2& position,
+        const Vector2& velocity,
+        std::function<Vector2(Spell&)> motion,
+        float angle) {
+    player_spells.push_back(Spell(frame_rec, position, velocity, motion, angle, blue_texture));
+}
+
+void SpellManager::add_enemy_spell(
+        const Rectangle frame_rec,
+        const Vector2& position,
+        const Vector2& velocity,
+        std::function<Vector2(Spell&)> motion,
+        float angle) {
+    enemy_spells.push_back(Spell(frame_rec, position, velocity, motion, angle, red_texture));
+}
+
+Spell::Spell(
         const Rectangle frame_rec,
         const Vector2& position,
         const Vector2& velocity,
         std::function<Vector2(Spell&)> motion,
         float angle,
-        const Texture2D& texture) {
-    Spell new_spell;
-    new_spell.frame_rec = frame_rec;
-    new_spell.position = position;
-    new_spell.velocity = velocity;
-    new_spell.motion = motion;
-    new_spell.time = GetTime();
-    new_spell.angle = angle;
-    new_spell.texture = texture;
-
-    spells.push_back(new_spell);
-}
+        const Texture2D& texture)
+    : frame_rec(frame_rec),
+      position(position),
+      velocity(velocity),
+      motion(motion),
+      time(static_cast<float>(GetTime())),
+      angle(angle),
+      texture(texture) {}
 
 void Spell::update() {
     velocity = motion(*this); // 使用自定义的更新函数更新速度

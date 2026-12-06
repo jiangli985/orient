@@ -1,0 +1,102 @@
+{
+  "source": "sprite_sheets/reimu_effects.png",
+  "layout": "Pixel rectangles, top-left origin. Variants retain their source order.",
+  "blocks": [
+    {
+      "file": "red_talismans.png",
+      "x": 0,
+      "y": 0,
+      "width": 64,
+      "height": 16,
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "columns": 4,
+      "rows": 1
+    },
+    {
+      "file": "yin_yang.png",
+      "x": 64,
+      "y": 0,
+      "width": 48,
+      "height": 16,
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "file": "blue_talisman_rows.png",
+      "x": 128,
+      "y": 0,
+      "width": 64,
+      "height": 16,
+      "rowHeight": 8,
+      "rows": 2
+    },
+    {
+      "file": "blue_squares.png",
+      "x": 0,
+      "y": 16,
+      "width": 64,
+      "height": 16,
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "columns": 4,
+      "rows": 1
+    },
+    {
+      "file": "yellow_squares.png",
+      "x": 64,
+      "y": 16,
+      "width": 64,
+      "height": 16,
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "columns": 4,
+      "rows": 1
+    },
+    {
+      "file": "pink_squares.png",
+      "x": 128,
+      "y": 16,
+      "width": 64,
+      "height": 16,
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "columns": 4,
+      "rows": 1
+    },
+    {
+      "file": "red_streak.png",
+      "x": 0,
+      "y": 32,
+      "width": 64,
+      "height": 16
+    },
+    {
+      "file": "orange_streak.png",
+      "x": 64,
+      "y": 32,
+      "width": 64,
+      "height": 16
+    },
+    {
+      "file": "pink_talisman_strip.png",
+      "x": 136,
+      "y": 32,
+      "width": 64,
+      "height": 16
+    },
+    {
+      "file": "large_seals.png",
+      "x": 0,
+      "y": 48,
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "columns": 4,
+      "rows": 1
+    }
+  ]
+}

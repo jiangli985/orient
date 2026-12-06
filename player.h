@@ -10,7 +10,7 @@ private:
     Vector2 position;
     float speed = 300.0f;
     float slow = 0.4f;   // 按住 Shift 时速度的倍率
-    float radius = 4.0f; // 判定半径
+    float radius = 1.0f; // 判定半径
     int hp = 3;          // 生命值
     int invincible_cards = 3; // 无敌卡数量，按 X 使用
     int revive_cards = 3;     // 复活卡数量，血耗尽时自动消耗

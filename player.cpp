@@ -60,15 +60,10 @@ void Player::update(){
     if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W))    { position.y -= move_speed * GetFrameTime(); moving = true; }
     if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S))  { position.y += move_speed * GetFrameTime(); moving = true; }
 
-    // 动画：移动时播放第 2 行动画，停下回第一帧
-    if (moving) {
-        anim_timer += GetFrameTime();
-        if (anim_timer >= 0.1F) {
-            anim_frame = (anim_frame + 1) % 8;
-            anim_timer = 0.0F;
-        }
-    } else {
-        anim_frame = 0;
+    // 动画：静止时同样循环播放
+    anim_timer += GetFrameTime();
+    if (anim_timer >= 0.1F) {
+        anim_frame = (anim_frame + 1) % 8;
         anim_timer = 0.0F;
     }
 
@@ -99,10 +94,10 @@ void Player::shoot() {
     if (shoot_timer > 0.0F) return;
     shoot_timer = shoot_cool_down;
     // 蓝色阴阳玉子弹，从头顶向上，速度不变
-    spell_manager.add_spell({0.0F, 0.0F, 16.0F, 16.0F},
+    spell_manager.add_player_spell({0.0F, 0.0F, 16.0F, 16.0F},
                  {position.x - 8.0F, position.y - 24.0F},
                  {0.0F, -700.0F},
-                 motion, -PI / 2.0F, spell_manager.blue_texture);
+                 motion_scatter, -PI / 2.0F);
 }
 
 void Player::hit() {

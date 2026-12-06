@@ -12,7 +12,7 @@ inline Vector2 motion_constant(Spell& spell) {
     return spell.velocity;
 }
 
-inline Vector2 motion(Spell& spell) {
+inline Vector2 motion_scatter(Spell& spell) {
     const float dt = GetFrameTime();
     spell.time += dt;
 
@@ -20,4 +20,7 @@ inline Vector2 motion(Spell& spell) {
     return Vector2{speed * cosf(spell.angle), speed * sinf(spell.angle)};
 }
 
+inline Vector2 motion_aimed(Spell& spell){
+
+}
 #endif
