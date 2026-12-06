@@ -1,6 +1,39 @@
 #ifndef ENEMY_H
 #define ENEMY_H
+#include "raylib.h"
+#include "motion.h"
+#include "spellManager.h"
+#include <functional>
 
+class Enemy{
+private:
+    Texture2D texture;
+    Vector2 position;
+    int hp = 30;
+    int max_hp = 30;
+    float radius = 12.0f;          // 判定半径
+    int frame = 0;                 // 当前帧
+    float frame_timer = 0.0f;      // 动画计时
+    float shoot_timer = 0.0f;      // 开火冷却计时
+    float spell_angle = 0.0f;      // 弹幕发射角
+    SpellManager& spell_manager;   // 子弹管理器
+    
+    // status
+    void normal();
 
+public:
+    // 构造函数
+    Enemy(Vector2 position, SpellManager& sm);
+    ~Enemy();
+    // 行为函数
+    void update();
+    void draw() const;
+    void hit(int damage);
+    std::function<void()> status {[this](){normal();}}; // 当前行为的更新函数
+    // 接口函数
+    bool is_alive() const;
+    Vector2 get_position() const;
+    float get_radius() const;
+};
 
 #endif

@@ -1,13 +1,8 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 #include "raylib.h"
+#include "spellManager.h"
 #include <functional>
-#include <vector>
-
-struct Bullet {
-    Vector2 position;
-    Vector2 velocity;
-};
 
 class Player{
 private:
@@ -27,16 +22,15 @@ private:
     int anim_row = 0;              // 动画行：0 前后，1 左，2 右
     float anim_timer = 0.0f;       // 动画计时
     bool moving = false;           // 本帧是否在移动
-    std::vector<Bullet> bullets;   // 自机弹
+    SpellManager& spell_manager;   // 子弹管理器
 // 状态
-    void update_bullets(); // 移动并清理出屏子弹
     void normal();     // 普通状态：无额外逻辑
     void invincible(); // 无敌状态：计时结束切回普通
     void dead();       // 死亡状态：无逻辑
 
 public:
     // 构造和析构
-    Player(Vector2 position);
+    Player(Vector2 position, SpellManager& sm);
     ~Player();
 
     // 行为函数

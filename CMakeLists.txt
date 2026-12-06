@@ -24,6 +24,8 @@ add_executable(game
         enemy.cpp
         spellManager.h
         spellManager.cpp
+        motion.h 
+        layout.h
 )
 
 target_link_libraries(game raylib)

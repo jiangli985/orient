@@ -1,7 +1,9 @@
 #include "player.h"
+#include "layout.h"
+#include "motion.h"
 #include "raymath.h"
 
-Player::Player(Vector2 position):position(position){
+Player::Player(Vector2 position, SpellManager& sm):position(position), spell_manager(sm){
     texture = LoadTexture("asset/character_and_spell.png");
 }
 
@@ -44,7 +46,6 @@ void Player::dead(){
 
 void Player::update(){
 
-    update_bullets();
     if (!is_alive()) return;
     status();
     if (shoot_timer > 0) shoot_timer -= GetFrameTime();
@@ -72,8 +73,8 @@ void Player::update(){
     }
 
     // 不超出屏幕
-    position.x = Clamp(position.x, radius, GetScreenWidth() - radius);
-    position.y = Clamp(position.y, radius, GetScreenHeight() - radius);
+    position.x = Clamp(position.x, BATTLE_AREA.x + radius, BATTLE_AREA.x + BATTLE_AREA.width - radius);
+    position.y = Clamp(position.y, BATTLE_AREA.y + radius, BATTLE_AREA.y + BATTLE_AREA.height - radius);
 
     if (IsKeyDown(KEY_SPACE)) shoot();
 }
@@ -96,12 +97,11 @@ const char* Player::get_state_name() const {
 void Player::shoot() {
     if (shoot_timer > 0.0F) return;
     shoot_timer = shoot_cool_down;
-    bullets.push_back({{position.x, position.y - 24.0F}, {0.0F, -700.0F}}); // 从头顶向上
-}
-
-void Player::update_bullets() {
-    for (auto& b : bullets) b.position += b.velocity * GetFrameTime();
-    std::erase_if(bullets, [](const Bullet& b) { return b.position.y < -20.0F; }); // 清理出屏
+    // 蓝色阴阳玉子弹，从头顶向上，速度不变
+    spell_manager.add_spell({0.0F, 0.0F, 16.0F, 16.0F},
+                 {position.x - 12.0F, position.y - 36.0F},
+                 {0.0F, -700.0F},
+                 motion, -PI / 2.0F, spell_manager.blue_texture);
 }
 
 void Player::hit() {
@@ -111,17 +111,11 @@ void Player::hit() {
 
 // 图像
 void Player::draw() const{
-    const Rectangle bullet_src{386.0F, 214.0F, 16.0F, 20.0F}; // 蓝色阴阳玉子弹
-    for (const auto& b : bullets) {
-        const Rectangle bullet_dest{b.position.x - 8.0F, b.position.y - 10.0F, 16.0F, 20.0F};
-        DrawTexturePro(texture, bullet_src, bullet_dest, {0.0F, 0.0F}, 0.0F, WHITE);
-    }
-
     if (!is_alive()) return;
     if (is_invincible() && static_cast<int>(GetTime() * 10) % 2 == 0) return; // 无敌闪烁
 
     Rectangle src{16.0F + 32.0F * anim_frame, 16.0F + 48.0F * anim_row, 32.0F, 48.0F};
-    const Rectangle dest{position.x - 16.0F, position.y - 24.0F, 32.0F, 48.0F};
+    const Rectangle dest{position.x - 24.0F, position.y - 36.0F, 48.0F, 72.0F};
     DrawTexturePro(texture, src, dest, {0.0F, 0.0F}, 0.0F, WHITE);
     DrawCircleV(position, radius, RED); // 判定点
 }
