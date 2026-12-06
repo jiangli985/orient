@@ -10,7 +10,7 @@ void Enemy::normal() {
     static float fire_angle = PI / 2.0F;
     static float dir = -1.0F;
     spell_manager.add_spell({0.0F, 0.0F, 16.0F, 16.0F},
-                            {position.x + 36.0F, position.y + 60.0F},
+                            {position.x + 24.0F, position.y + 40.0F},
                             {0.0F, 400.0F}, motion, fire_angle, spell_manager.red_texture);
     fire_angle += dir * 10.0F * DEG2RAD;
     if (fire_angle > high) {
@@ -48,8 +48,7 @@ void Enemy::update() {
 void Enemy::draw() const {
     if (!is_alive()) return;
     const Rectangle frame_rec{64.0F * frame, 0.0F, 64.0F, 96.0F};
-    const Rectangle dest{position.x, position.y, frame_rec.width * 1.5F, frame_rec.height * 1.5F};
-    DrawTexturePro(texture, frame_rec, dest, {0.0F, 0.0F}, 0.0F, WHITE);
+    DrawTextureRec(texture, frame_rec, position, WHITE);
 }
 
 void Enemy::hit(int damage) {

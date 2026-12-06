@@ -62,6 +62,5 @@ void Spell::update() {
 }
 
 void Spell::draw() const {
-    const Rectangle dest{position.x, position.y, frame_rec.width * 1.5F, frame_rec.height * 1.5F};
-    DrawTexturePro(texture, frame_rec, dest, {0.0F, 0.0F}, 0.0F, WHITE);
+    DrawTextureRec(texture, frame_rec, position, WHITE);
 }

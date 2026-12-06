@@ -5,6 +5,7 @@
 #include "layout.h"
 #include <format>
 
+// AI 帮助完成：HUD 改为画在右侧 HUD_AREA 内，操作说明和 FPS 放在底部
 void draw_hud(const Player& p) {
     DrawRectangleRec(HUD_AREA, Fade(BLACK, 0.5F));
     DrawRectangleLinesEx(HUD_AREA, 2.0F, WHITE);
@@ -31,8 +32,9 @@ void draw_hud(const Player& p) {
 int main() {
     InitWindow(1024, 768, "orient");
     SpellManager spell_manager;
+    // AI 帮助完成：出生点以战斗区中轴为准
     Player player({BATTLE_AREA.x + BATTLE_AREA.width / 2.0F, BATTLE_AREA.y + BATTLE_AREA.height - 68.0F}, spell_manager);
-    Enemy enemy({BATTLE_AREA.x + (BATTLE_AREA.width - 96.0F) / 2.0F, BATTLE_AREA.y + 60.0F}, spell_manager);
+    Enemy enemy({BATTLE_AREA.x + (BATTLE_AREA.width - 64.0F) / 2.0F, BATTLE_AREA.y + 60.0F}, spell_manager);
 
     while (!WindowShouldClose()) {
         player.update();
@@ -42,6 +44,7 @@ int main() {
 
         BeginDrawing();
             ClearBackground(RAYWHITE);
+            // AI 帮助完成：战斗画面裁剪,限制游戏物品在战斗区
             BeginScissorMode(static_cast<int>(BATTLE_AREA.x), static_cast<int>(BATTLE_AREA.y),
                              static_cast<int>(BATTLE_AREA.width), static_cast<int>(BATTLE_AREA.height));
                 spell_manager.draw();

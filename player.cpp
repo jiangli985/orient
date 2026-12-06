@@ -73,6 +73,7 @@ void Player::update(){
     }
 
     // 不超出屏幕
+    // AI 帮助完成：移动限位改以战斗区为准
     position.x = Clamp(position.x, BATTLE_AREA.x + radius, BATTLE_AREA.x + BATTLE_AREA.width - radius);
     position.y = Clamp(position.y, BATTLE_AREA.y + radius, BATTLE_AREA.y + BATTLE_AREA.height - radius);
 
@@ -99,7 +100,7 @@ void Player::shoot() {
     shoot_timer = shoot_cool_down;
     // 蓝色阴阳玉子弹，从头顶向上，速度不变
     spell_manager.add_spell({0.0F, 0.0F, 16.0F, 16.0F},
-                 {position.x - 12.0F, position.y - 36.0F},
+                 {position.x - 8.0F, position.y - 24.0F},
                  {0.0F, -700.0F},
                  motion, -PI / 2.0F, spell_manager.blue_texture);
 }
@@ -115,7 +116,7 @@ void Player::draw() const{
     if (is_invincible() && static_cast<int>(GetTime() * 10) % 2 == 0) return; // 无敌闪烁
 
     Rectangle src{16.0F + 32.0F * anim_frame, 16.0F + 48.0F * anim_row, 32.0F, 48.0F};
-    const Rectangle dest{position.x - 24.0F, position.y - 36.0F, 48.0F, 72.0F};
+    const Rectangle dest{position.x - 16.0F, position.y - 24.0F, 32.0F, 48.0F};
     DrawTexturePro(texture, src, dest, {0.0F, 0.0F}, 0.0F, WHITE);
     DrawCircleV(position, radius, RED); // 判定点
 }
