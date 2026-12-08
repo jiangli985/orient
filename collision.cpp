@@ -4,8 +4,7 @@ float player_judge(Player& player, SpellManager& spell_manager) {
     float count = 0.0F; // 总伤害
 
     for (auto it = spell_manager.enemy_spells.begin(); it != spell_manager.enemy_spells.end();) {
-        const Rectangle rec{it->position.x, it->position.y, it->frame_rec.width, it->frame_rec.height};
-        if (CheckCollisionCircleRec(player.get_position(), player.get_radius(), rec)) {
+        if (CheckCollisionCircles(player.get_position(), player.get_radius(), it->position, it->radius)) {
             count += 1.0F;
             it = spell_manager.enemy_spells.erase(it);
         } else {
@@ -19,8 +18,7 @@ float enemy_judge(Enemy& enemy, SpellManager& spell_manager) {
     float count = 0.0F; // 总伤害
 
     for (auto it = spell_manager.player_spells.begin(); it != spell_manager.player_spells.end();) {
-        const Rectangle rec{it->position.x, it->position.y, it->frame_rec.width, it->frame_rec.height};
-        if (CheckCollisionCircleRec(enemy.get_position(), enemy.get_radius(), rec)) {
+        if (CheckCollisionCircles(enemy.get_position(), enemy.get_radius(), it->position, it->radius)) {
             count += 10.0F;
             it = spell_manager.player_spells.erase(it);
         } else {

@@ -8,8 +8,10 @@ class Player{
 private:
     Texture2D texture;   // 贴图，左上角第一帧
     Vector2 position;
+    Vector2 rear_orb_trail{}; // 后排僚机的拖尾偏移
     float speed = 300.0f;
     float slow = 0.4f;   // 按住 Shift 时速度的倍率
+    float orb_transition = 0.0F; // 阴阳玉由高速形态切到低速形态的进度
     float radius = 1.0f; // 判定半径
     int hp = 3;          // 生命值
     int invincible_cards = 3; // 无敌卡数量，按 X 使用

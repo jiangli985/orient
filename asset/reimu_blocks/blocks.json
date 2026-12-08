@@ -1,6 +1,6 @@
 {
   "source": "sprite_sheets/reimu_effects.png",
-  "layout": "Pixel rectangles, top-left origin. Variants retain their source order.",
+  "layout": "Crop coordinates refer to the original atlas. Frame dimensions and optional image dimensions use pixels in the current PNG. Variants retain their source order.",
   "blocks": [
     {
       "file": "red_talismans.png",
@@ -19,10 +19,13 @@
       "y": 0,
       "width": 48,
       "height": 16,
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 64,
+      "frameHeight": 64,
       "columns": 3,
-      "rows": 1
+      "rows": 1,
+      "imageWidth": 192,
+      "imageHeight": 64,
+      "imageScale": 4
     },
     {
       "file": "blue_talisman_rows.png",

@@ -8,15 +8,18 @@
 struct Spell {
 
     Rectangle frame_rec;
+    Texture2D texture{};
     float radius; //半径
     Vector2 position;
     Vector2 velocity;
-    std::function<Vector2(Spell&)> motion;
+    Vector2 angularvelocity; // 加速度
     float time;
-    float angle;
-    Texture2D texture{};
 
-    Spell(Rectangle, const Vector2&, const Vector2&, std::function<Vector2(Spell&)>, float, const Texture2D&);
+    std::function<Vector2(Spell&)> motion;
+    Spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
+          const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion,
+          const Texture2D& texture);
+    Vector2 texture_position() const;
     void update();
     void draw() const;
 };
@@ -33,8 +36,10 @@ struct SpellManager {
     void update();
     void draw() const;
 
-    void add_player_spell(Rectangle, const Vector2&, const Vector2&, std::function<Vector2(Spell&)>, float);
-    void add_enemy_spell(Rectangle, const Vector2&, const Vector2&, std::function<Vector2(Spell&)>, float);
+    void add_player_spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
+                          const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion);
+    void add_enemy_spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
+                         const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion);
 };
 
 #endif

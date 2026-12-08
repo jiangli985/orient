@@ -20,7 +20,9 @@ void SpellManager::update() {
     for (auto it = player_spells.begin(); it != player_spells.end();) {
         it->update();
 
-        const Rectangle rec{it->position.x, it->position.y, it->frame_rec.width, it->frame_rec.height};
+        // 用贴图左上角和宽高判断子弹是否还在战斗区
+        const Vector2 top_left = it->texture_position();
+        const Rectangle rec{top_left.x, top_left.y, it->frame_rec.width, it->frame_rec.height};
         if (CheckCollisionRecs(rec, BATTLE_AREA)) {
             ++it;
         } else {
@@ -30,7 +32,9 @@ void SpellManager::update() {
     for (auto it = enemy_spells.begin(); it != enemy_spells.end();) {
         it->update();
 
-        const Rectangle rec{it->position.x, it->position.y, it->frame_rec.width, it->frame_rec.height};
+        // 用贴图左上角和宽高判断子弹是否还在战斗区
+        const Vector2 top_left = it->texture_position();
+        const Rectangle rec{top_left.x, top_left.y, it->frame_rec.width, it->frame_rec.height};
         if (CheckCollisionRecs(rec, BATTLE_AREA)) {
             ++it;
         } else {
@@ -52,42 +56,51 @@ void SpellManager::add_player_spell(
         const Rectangle frame_rec,
         const Vector2& position,
         const Vector2& velocity,
-        std::function<Vector2(Spell&)> motion,
-        float angle) {
-    player_spells.push_back(Spell(frame_rec, position, velocity, motion, angle, blue_texture));
+        const Vector2& angularvelocity,
+        float radius,
+        std::function<Vector2(Spell&)> motion) {
+    player_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius, motion, blue_texture);
 }
 
 void SpellManager::add_enemy_spell(
         const Rectangle frame_rec,
         const Vector2& position,
         const Vector2& velocity,
-        std::function<Vector2(Spell&)> motion,
-        float angle) {
-    enemy_spells.push_back(Spell(frame_rec, position, velocity, motion, angle, red_texture));
+        const Vector2& angularvelocity,
+        float radius,
+        std::function<Vector2(Spell&)> motion) {
+    enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius, motion, red_texture);
 }
 
 Spell::Spell(
         const Rectangle frame_rec,
         const Vector2& position,
         const Vector2& velocity,
+        const Vector2& angularvelocity,
+        float radius,
         std::function<Vector2(Spell&)> motion,
-        float angle,
         const Texture2D& texture)
     : frame_rec(frame_rec),
+      texture(texture),
+      radius(radius),
       position(position),
       velocity(velocity),
-      motion(motion),
+      angularvelocity(angularvelocity),
       time(static_cast<float>(GetTime())),
-      angle(angle),
-      texture(texture) {}
+      motion(motion) {}
+
+Vector2 Spell::texture_position() const {
+    return {position.x - frame_rec.width / 2.0F, position.y - frame_rec.height / 2.0F};
+}
 
 void Spell::update() {
+    const float dt = GetFrameTime();
+    time += dt;
     velocity = motion(*this); // 使用自定义的更新函数更新速度
-    auto scaled_velocity = Vector2Scale(velocity, GetFrameTime()); // 根据帧时间缩放速度
-    position = Vector2Add(position, scaled_velocity); // 根据当前位置和速度更新下一帧位置
-
+    velocity = Vector2Add(velocity, Vector2Scale(angularvelocity, dt));
+    position = Vector2Add(position, Vector2Scale(velocity, dt));
 }
 
 void Spell::draw() const {
-    DrawTextureRec(texture, frame_rec, position, WHITE);
+    DrawTextureRec(texture, frame_rec, texture_position(), WHITE);
 }
