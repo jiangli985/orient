@@ -17,6 +17,7 @@ int main() {
         player.update();
         enemy.update();
         enemy.aim(player);
+        player.aim(enemy);
         spell_manager.update();
         update(player, enemy, spell_manager);
         if (IsKeyPressed(KEY_H)) player.hit(); // 调试：模拟被击中
@@ -29,7 +30,9 @@ int main() {
                 const Rectangle bg_src{0.0F, 0.0F, static_cast<float>(background.width), static_cast<float>(background.height)};
                 DrawTexturePro(background, bg_src, BATTLE_AREA, {0.0F, 0.0F}, 0.0F, WHITE);
                 spell_manager.draw();
+                spell_manager.draw_player_spells();
                 enemy.draw();
+                spell_manager.draw_impacts();
                 player.draw();
             EndScissorMode();
             DrawRectangleLinesEx(BATTLE_AREA, 2.0F, DARKGRAY);

@@ -35,11 +35,20 @@ struct SpellManager {
 
     void update();
     void draw() const;
+    void draw_player_spells() const;
+    void draw_impacts() const;
 
-    void add_player_spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
-                          const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion);
+    void add_player_spell(const Vector2& position, bool from_wingman = false);
+    void set_last_player_velocity(const Vector2& velocity);
+    void add_player_impact(const Spell& spell);
     void add_enemy_spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
                          const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion);
+
+private:
+    Texture2D main_shot_texture;
+    Texture2D main_hit_texture;
+    Texture2D wingman_shot_texture;
+    std::vector<Spell> hit_spells;
 };
 
 #endif

@@ -3,12 +3,16 @@
 #include "raylib.h"
 #include "spellManager.h"
 #include <functional>
+#include <vector>
+
+class Enemy;
 
 class Player{
 private:
     Texture2D texture;   // 贴图，左上角第一帧
     Vector2 position;
     Vector2 rear_orb_trail{}; // 后排僚机的拖尾偏移
+    std::vector<Vector2> wingman_offsets;
     float speed = 300.0f;
     float slow = 0.4f;   // 按住 Shift 时速度的倍率
     float orb_transition = 0.0F; // 阴阳玉由高速形态切到低速形态的进度
@@ -18,8 +22,9 @@ private:
     int revive_cards = 3;     // 复活卡数量，血耗尽时自动消耗
     float invincible_time = 2.0f; // 受击后的无敌时长，秒
     float invincible_timer = 0.0f; // 剩余无敌时间
-    float shoot_cool_down = 0.08f; // 两次射击的最短间隔
+    float shoot_cool_down = 0.08333f; // 两次射击的最短间隔
     float shoot_timer = 0.0f;      // 射击冷却计时
+    float aim_timer = 0.0f;        // 自机狙冷却计时
     int anim_frame = 0;            // 动画当前帧
     int anim_row = 0;              // 动画行：0 前后，1 左，2 右
     float anim_timer = 0.0f;       // 动画计时
@@ -40,6 +45,7 @@ public:
     std::function<void()> status {[this](){normal();}}; // 当前状态的更新函数，切换时重新赋值
     void draw() const;
     void shoot();
+    void aim(const Enemy& enemy); // 自机狙
     void hit(); // 被敌弹命中，供碰撞检测调用
 
     // 接口函数

@@ -1,6 +1,12 @@
 #include "spellManager.h"
 #include "layout.h"
+#include "motion.h"
 #include "raymath.h"
+#include <cmath>
+
+namespace {
+constexpr float hit_duration = 0.18F;
+}
 
 SpellManager::SpellManager() {
     Image blue_sheet = LoadImage("asset/yin_yang_01.png"); // 读取自机弹贴图到内存
@@ -9,14 +15,33 @@ SpellManager::SpellManager() {
     red_texture = LoadTextureFromImage(red_sheet);
     UnloadImage(blue_sheet);
     UnloadImage(red_sheet);
+
+    Image main_shot = LoadImage("asset/reimu_blocks/red_streak.png");
+    ImageRotateCCW(&main_shot); // 将弹头从朝右转为朝上
+    main_shot_texture = LoadTextureFromImage(main_shot);
+    UnloadImage(main_shot);
+    main_hit_texture = LoadTexture("asset/reimu_blocks/red_talismans.png");
+    wingman_shot_texture = LoadTexture("asset/reimu_blocks/blue_squares.png");
 }
 
 SpellManager::~SpellManager() {
     UnloadTexture(blue_texture); // 卸载贴图
     UnloadTexture(red_texture);
+    UnloadTexture(main_shot_texture);
+    UnloadTexture(main_hit_texture);
+    UnloadTexture(wingman_shot_texture);
 }
 
 void SpellManager::update() {
+    const float dt = GetFrameTime();
+    for (auto& spell : hit_spells) {
+        spell.time += dt;
+        spell.position = Vector2Add(spell.position, Vector2Scale(spell.velocity, dt));
+    }
+    std::erase_if(hit_spells, [](const Spell& spell) {
+        return spell.time >= hit_duration;
+    });
+
     for (auto it = player_spells.begin(); it != player_spells.end();) {
         it->update();
 
@@ -47,19 +72,57 @@ void SpellManager::draw() const {
     for (const auto& spell : enemy_spells) {
         spell.draw();
     }
+}
+
+void SpellManager::draw_player_spells() const {
+    const Color faded = Fade(WHITE, 0.5F);
     for (const auto& spell : player_spells) {
-        spell.draw();
+        const float scale = spell.texture.id == wingman_shot_texture.id ? 1.25F : 1.0F;
+        const Rectangle dest{spell.position.x, spell.position.y,
+                             spell.frame_rec.width * scale, spell.frame_rec.height * scale};
+        DrawTexturePro(spell.texture, spell.frame_rec, dest,
+                       {dest.width / 2.0F, dest.height / 2.0F}, 0.0F, faded);
     }
 }
 
-void SpellManager::add_player_spell(
-        const Rectangle frame_rec,
-        const Vector2& position,
-        const Vector2& velocity,
-        const Vector2& angularvelocity,
-        float radius,
-        std::function<Vector2(Spell&)> motion) {
-    player_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius, motion, blue_texture);
+void SpellManager::draw_impacts() const {
+    for (const auto& spell : hit_spells) {
+        // 随机朝向，避免排得太方正
+        const Rectangle dest{spell.position.x, spell.position.y,
+                             spell.frame_rec.width * 1.25F, spell.frame_rec.height * 1.25F};
+        DrawTexturePro(spell.texture, spell.frame_rec, dest,
+                       {dest.width / 2.0F, dest.height / 2.0F}, spell.angularvelocity.x, WHITE);
+    }
+}
+
+void SpellManager::add_player_spell(const Vector2& position, bool from_wingman) {
+    const Rectangle frame{0.0F, 0.0F, 16.0F, from_wingman ? 16.0F : 64.0F};
+    const Texture2D& texture = from_wingman ? wingman_shot_texture : main_shot_texture;
+    const float speed = from_wingman ? 975.0F : 1170.0F;
+    player_spells.emplace_back(frame, position, Vector2{0.0F, -speed}, Vector2{},
+                               8.0F, motion_constant, texture);
+}
+
+void SpellManager::set_last_player_velocity(const Vector2& velocity) {
+    if (!player_spells.empty()) player_spells.back().velocity = velocity;
+}
+
+void SpellManager::add_player_impact(const Spell& spell) {
+    const bool main_shot = spell.texture.id == main_shot_texture.id;
+    const Texture2D& texture = main_shot ? main_hit_texture : wingman_shot_texture;
+    // 后三格特效随机方向散开
+    for (int i = 0; i < 3; ++i) {
+        Spell& impact = hit_spells.emplace_back(spell);
+        impact.texture = texture;
+        impact.frame_rec = {16.0F * (i + 1), 0.0F, 16.0F, 16.0F};
+        impact.time = 0.0F;
+        // 以弹道方向为基准呈扇形散开
+        const Vector2 forward = Vector2Normalize(spell.velocity);
+        const float jitter = static_cast<float>(GetRandomValue(-8, 8)) * DEG2RAD;
+        const float spread = (static_cast<float>(i) - 1.0F) * 40.0F * DEG2RAD + jitter;
+        impact.velocity = Vector2Scale(Vector2Rotate(forward, spread), 60.0F);
+        impact.angularvelocity.x = static_cast<float>(GetRandomValue(0, 359));
+    }
 }
 
 void SpellManager::add_enemy_spell(

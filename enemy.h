@@ -10,8 +10,11 @@ class Enemy{
 private:
     Texture2D texture;
     Vector2 position;
-    int hp = 100;
-    int max_hp = 30;
+    int hp = 600;
+    int max_hp = hp;
+    bool revived = false;          // 是否已首次复活
+    bool spiral_mode = false;      // 是否在螺旋模式
+    float invincible_timer = 0.0f; // 剩余无敌时间
     float radius = 12.0f;          // 判定半径
     int frame = 0;                 // 当前帧
     float frame_timer = 0.0f;      // 动画计时
@@ -22,6 +25,7 @@ private:
     
     // status
     void normal();
+    void spiral();
 
 public:
     // 构造函数

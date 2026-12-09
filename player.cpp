@@ -1,4 +1,5 @@
 #include "player.h"
+#include "enemy.h" // 自机狙需要敌人完整类型
 #include "layout.h"
 #include "motion.h"
 #include "raymath.h"
@@ -91,6 +92,25 @@ void Player::update(){
     const float follow = 1.0F - std::exp(-3.0F * dt / trail_transition_time);
     rear_orb_trail = Vector2Lerp(rear_orb_trail, target_trail, follow);
 
+    // 高速形态
+    constexpr Vector2 fast_offsets[4] = {
+        {-42.0F, 11.0F}, {42.0F, 11.0F},
+        {-21.0F, 47.0F}, {21.0F, 47.0F}
+    };
+    // 低速形态
+    constexpr Vector2 slow_offsets[4] = {
+        {-22.0F, 22.0F}, {22.0F, 22.0F},
+        {-11.0F, 41.0F}, {11.0F, 41.0F}
+    };
+
+    const float progress = orb_transition * orb_transition * (3.0F - 2.0F * orb_transition);
+    wingman_offsets.clear();
+    for (int i = 0; i < 4; ++i) {
+        Vector2 offset = Vector2Lerp(fast_offsets[i], slow_offsets[i], progress);
+        if (i >= 2) offset = Vector2Add(offset, rear_orb_trail);
+        wingman_offsets.push_back(offset);
+    }
+
     shoot();
 }
 
@@ -112,11 +132,38 @@ const char* Player::get_state_name() const {
 void Player::shoot() {
     if (shoot_timer > 0.0F) return;
     shoot_timer = shoot_cool_down;
-    // 蓝色阴阳玉子弹，从头顶向上，速度不变
-    spell_manager.add_player_spell({0.0F, 0.0F, 16.0F, 16.0F},
-                 {position.x, position.y - 16.0F},
-                 {0.0F, -700.0F},
-                 {0.0F, 0.0F}, 8.0F, motion_constant);
+    spell_manager.add_player_spell({position.x - 10.0F, position.y - 16.0F});
+    spell_manager.add_player_spell({position.x + 10.0F, position.y - 16.0F});
+}
+
+void Player::aim(const Enemy& enemy) {
+    if (!is_alive()) return;
+
+    constexpr float aim_cool_down = 0.125F;
+    aim_timer += GetFrameTime();
+    if (aim_timer < aim_cool_down) return;
+    aim_timer = 0.0F;
+
+    // 没有目标时僚机直线发射
+    if (!enemy.is_alive()) {
+        for (const Vector2& offset : wingman_offsets) {
+            spell_manager.add_player_spell(Vector2Add(position, offset), true);
+        }
+        return;
+    }
+
+    // 主机弹朝敌人发射
+    const Vector2 main_direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), position));
+    spell_manager.add_player_spell(position);
+    spell_manager.set_last_player_velocity(Vector2Scale(main_direction, 1170.0F));
+
+    // 僚机弹从各自位置朝敌人发射
+    for (const Vector2& offset : wingman_offsets) {
+        const Vector2 wingman_position = Vector2Add(position, offset);
+        const Vector2 direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), wingman_position));
+        spell_manager.add_player_spell(wingman_position, true);
+        spell_manager.set_last_player_velocity(Vector2Scale(direction, 975.0F));
+    }
 }
 
 void Player::hit() {
@@ -129,30 +176,15 @@ void Player::draw() const{
     if (!is_alive()) return;
     if (is_invincible() && static_cast<int>(GetTime() * 10) % 2 == 0) return; // 无敌闪烁
 
-    // 高速形态
-    constexpr Vector2 fast_offsets[4] = {
-        {-42.0F, 11.0F}, {42.0F, 11.0F},
-        {-21.0F, 47.0F}, {21.0F, 47.0F}
-    };
-    // 低速形态
-    constexpr Vector2 slow_offsets[4] = {
-        {-22.0F, 22.0F}, {22.0F, 22.0F},
-        {-11.0F, 41.0F}, {11.0F, 41.0F}
-    };
-
     constexpr float scale = 1.25F;
-    const float progress = orb_transition * orb_transition * (3.0F - 2.0F * orb_transition);
     const Texture2D& orb = spell_manager.blue_texture;
     const Rectangle orb_src{0.0F, 0.0F, static_cast<float>(orb.width), static_cast<float>(orb.height)};
     const float orb_width = orb_src.width * scale;
     const float orb_height = orb_src.height * scale;
     const Vector2 orb_origin{orb_width / 2.0F, orb_height / 2.0F};
     const float rotation = static_cast<float>(std::fmod(GetTime() * 180.0, 360.0));
-    for (int i = 0; i < 4; ++i) {
-        const Vector2 offset = Vector2Lerp(fast_offsets[i], slow_offsets[i], progress);
-        // 外侧僚机贴随主机，后排僚机额外应用拖尾偏移
-        const Vector2 anchor = i < 2 ? position : Vector2Add(position, rear_orb_trail);
-        const Rectangle orb_dest{anchor.x + offset.x, anchor.y + offset.y, orb_width, orb_height};
+    for (const Vector2& offset : wingman_offsets) {
+        const Rectangle orb_dest{position.x + offset.x, position.y + offset.y, orb_width, orb_height};
         DrawTexturePro(orb, orb_src, orb_dest, orb_origin, rotation, WHITE);
     }
 

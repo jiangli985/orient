@@ -10,7 +10,9 @@ void Enemy::normal() {
                             velocity,
                             {0.0F, 0.0F}, 8.0F, motion_constant);
 }
-
+void Enemy::spiral(){
+    
+}
 
 
 Enemy::Enemy(Vector2 position, SpellManager& sm) : position(position), spell_manager(sm) {
@@ -24,6 +26,7 @@ Enemy::~Enemy() {
 void Enemy::update() {
     if (!is_alive()) return;
     status();
+    if (invincible_timer > 0.0F) invincible_timer -= GetFrameTime();
     shoot_timer += GetFrameTime();
     frame_timer += GetFrameTime();
 
@@ -41,9 +44,16 @@ void Enemy::draw() const {
 }
 
 void Enemy::hit(int damage) {
-    if (!is_alive()) return;
+    if (!is_alive() || invincible_timer > 0.0F) return;
     hp -= damage;
     if (hp < 0) hp = 0;
+    if (hp > 0 || revived) return; // 首次阵亡：满血、无敌并进入螺旋模式
+
+    revived = true;
+    spiral_mode = true;
+    hp = max_hp;
+    invincible_timer = 2.0F;
+    status = [this](){ spiral(); };
 }
 
 bool Enemy::is_alive() const { return hp > 0; }
@@ -51,7 +61,7 @@ Vector2 Enemy::get_position() const { return position; }
 float Enemy::get_radius() const { return radius; }
 
 void Enemy::aim(const Player& player) {
-    if (!is_alive() || !player.is_alive()) return;
+    if (!is_alive() || !player.is_alive() || spiral_mode) return;
 
     aim_timer += GetFrameTime();
     if (aim_timer < 0.5F) return;

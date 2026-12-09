@@ -19,7 +19,8 @@ float enemy_judge(Enemy& enemy, SpellManager& spell_manager) {
 
     for (auto it = spell_manager.player_spells.begin(); it != spell_manager.player_spells.end();) {
         if (CheckCollisionCircles(enemy.get_position(), enemy.get_radius(), it->position, it->radius)) {
-            count += 10.0F;
+            count += 1.0F;
+            spell_manager.add_player_impact(*it);
             it = spell_manager.player_spells.erase(it);
         } else {
             ++it;
