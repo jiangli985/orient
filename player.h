@@ -47,6 +47,7 @@ public:
     void shoot();
     void aim(const Enemy& enemy); // 自机狙
     void hit(); // 被敌弹命中，供碰撞检测调用
+    void debug_invincible(); // 调试：按 F 开启无敌
 
     // 接口函数
     bool is_alive() const;

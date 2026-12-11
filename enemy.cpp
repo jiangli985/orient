@@ -1,6 +1,14 @@
 #include "enemy.h"
 #include "motion.h"
+#include <cmath>
 void Enemy::normal() {
+    if (hp <= 0) { // 阵亡：满血、无敌，进入螺旋
+        stage = 1;
+        hp = max_hp;
+        invincible_timer = 2.0F;
+        status = [this](){ spiral(); };
+        return;
+    }
     if (shoot_timer < 0.2F) return;
     shoot_timer = 0.0F;
 
@@ -11,8 +19,61 @@ void Enemy::normal() {
                             {0.0F, 0.0F}, 8.0F, motion_constant);
 }
 void Enemy::spiral(){
-    
+    if (hp <= 0) { // 阵亡：满血、无敌，进入黄金角
+        stage = 2;
+        hp = max_hp;
+        invincible_timer = 2.0F;
+        status = [this](){ gold(); };
+        return;
+    }
+    // 发射角每两秒转一圈
+    spell_angle += 180.0F * GetFrameTime();
+    if (spell_angle >= 360.0F) spell_angle -= 360.0F;
+
+    if (shoot_timer < 0.05F) return;
+    shoot_timer = 0.0F;
+
+    // 六个方向，各隔 60 度，飞行用匀速直线
+    for (int i = 0; i < 6; ++i) {
+        const Vector2 velocity = Vector2Rotate({400.0F, 0.0F}, (spell_angle + 60.0F * i) * DEG2RAD);
+        spell_manager.add_enemy_spell({0.0F, 0.0F, 16.0F, 16.0F}, position, velocity,
+                                      {0.0F, 0.0F}, 8.0F, motion_constant);
+    }
 }
+void Enemy::gold(){
+    static int count = 0;
+    if (hp <= 0) { // 最终阵亡：没射出的卡全部放出
+        count = 0;
+        return;
+    }
+
+    static float cooldown = 0.0F;
+    static float stay = 0.5F;
+    const float angle = count * 137.50776F * DEG2RAD;
+    const float c = 14.0F; // 调整疏密
+
+    cooldown += GetFrameTime();
+    const float interval = (count == 0 || count == 100) ? stay
+        : std::max(0.01F, 0.1F * std::powf(0.85F, count)); // 指数加速
+    if (cooldown < interval) return;
+    cooldown = 0.0F;
+
+    if (count == 100) {
+        count = 0; // 清零时整轮卡牌一起射出
+        return;//stay等于0再射 //这里遇到一点小问题，速度为零的时候angle也是0，所以我添加了一个angle朝向参数来构造
+    }
+    ++count;
+
+    const float distance = c * std::sqrt(count);
+    const Vector2 direction = Vector2Rotate({1.0F, 0.0F}, angle);
+    const Vector2 target = Vector2Add(position, Vector2Scale(direction, distance));
+    const Vector2 launch_velocity = Vector2Scale(direction, 700.0F);
+    spell_manager.add_enemy_spell({0.0F, 0.0F, 16.0F, 16.0F}, target, {}, {}, 8.0F,
+                                  [launch_velocity](Spell& spell) {
+                                      return count == 0 ? launch_velocity : spell.velocity;
+                                  }, angle * RAD2DEG);
+}
+
 
 
 Enemy::Enemy(Vector2 position, SpellManager& sm) : position(position), spell_manager(sm) {
@@ -24,8 +85,8 @@ Enemy::~Enemy() {
 }
 
 void Enemy::update() {
+    status(); // 阵亡时也要跑，由状态函数负责复活
     if (!is_alive()) return;
-    status();
     if (invincible_timer > 0.0F) invincible_timer -= GetFrameTime();
     shoot_timer += GetFrameTime();
     frame_timer += GetFrameTime();
@@ -39,21 +100,16 @@ void Enemy::update() {
 
 void Enemy::draw() const {
     if (!is_alive()) return;
+    const float scale = 1.5F;
     const Rectangle frame_rec{64.0F * frame, 0.0F, 64.0F, 96.0F};
-    DrawTextureRec(texture, frame_rec, {position.x - 32.0F, position.y - 48.0F}, WHITE);
+    const Rectangle dest{position.x - 32.0F * scale, position.y - 48.0F * scale, 64.0F * scale, 96.0F * scale};
+    DrawTexturePro(texture, frame_rec, dest, {0.0F, 0.0F}, 0.0F, WHITE);
 }
 
 void Enemy::hit(int damage) {
     if (!is_alive() || invincible_timer > 0.0F) return;
     hp -= damage;
     if (hp < 0) hp = 0;
-    if (hp > 0 || revived) return; // 首次阵亡：满血、无敌并进入螺旋模式
-
-    revived = true;
-    spiral_mode = true;
-    hp = max_hp;
-    invincible_timer = 2.0F;
-    status = [this](){ spiral(); };
 }
 
 bool Enemy::is_alive() const { return hp > 0; }
@@ -61,7 +117,7 @@ Vector2 Enemy::get_position() const { return position; }
 float Enemy::get_radius() const { return radius; }
 
 void Enemy::aim(const Player& player) {
-    if (!is_alive() || !player.is_alive() || spiral_mode) return;
+    if (!is_alive() || !player.is_alive() || stage > 0) return;
 
     aim_timer += GetFrameTime();
     if (aim_timer < 0.5F) return;

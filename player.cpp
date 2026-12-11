@@ -56,7 +56,7 @@ void Player::update(){
     float move_speed = speed;
     if (slow_mode) move_speed *= slow;
 
-    constexpr float orb_transition_time = 0.20F;
+    const float orb_transition_time = 0.20F;
     const float dt = GetFrameTime();
     const float orb_step = dt / orb_transition_time;
     orb_transition = Clamp(orb_transition + (slow_mode ? orb_step : -orb_step), 0.0F, 1.0F);
@@ -88,17 +88,17 @@ void Player::update(){
     const Vector2 move_direction = Vector2Normalize(Vector2Subtract(position, previous_position));
     const float trail_distance = slow_mode ? 3.0F : 5.0F;
     const Vector2 target_trail = Vector2Scale(move_direction, -trail_distance);
-    constexpr float trail_transition_time = 0.08F;
+    const float trail_transition_time = 0.08F;
     const float follow = 1.0F - std::exp(-3.0F * dt / trail_transition_time);
     rear_orb_trail = Vector2Lerp(rear_orb_trail, target_trail, follow);
 
     // 高速形态
-    constexpr Vector2 fast_offsets[4] = {
+    const Vector2 fast_offsets[4] = {
         {-42.0F, 11.0F}, {42.0F, 11.0F},
         {-21.0F, 47.0F}, {21.0F, 47.0F}
     };
     // 低速形态
-    constexpr Vector2 slow_offsets[4] = {
+    const Vector2 slow_offsets[4] = {
         {-22.0F, 22.0F}, {22.0F, 22.0F},
         {-11.0F, 41.0F}, {11.0F, 41.0F}
     };
@@ -139,7 +139,7 @@ void Player::shoot() {
 void Player::aim(const Enemy& enemy) {
     if (!is_alive()) return;
 
-    constexpr float aim_cool_down = 0.125F;
+    const float aim_cool_down = 0.125F;
     aim_timer += GetFrameTime();
     if (aim_timer < aim_cool_down) return;
     aim_timer = 0.0F;
@@ -154,14 +154,14 @@ void Player::aim(const Enemy& enemy) {
 
     // 主机弹朝敌人发射
     const Vector2 main_direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), position));
-    spell_manager.add_player_spell(position);
+    spell_manager.add_player_spell(position, false, std::atan2(main_direction.y, main_direction.x) * RAD2DEG);
     spell_manager.set_last_player_velocity(Vector2Scale(main_direction, 1170.0F));
 
     // 僚机弹从各自位置朝敌人发射
     for (const Vector2& offset : wingman_offsets) {
         const Vector2 wingman_position = Vector2Add(position, offset);
         const Vector2 direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), wingman_position));
-        spell_manager.add_player_spell(wingman_position, true);
+        spell_manager.add_player_spell(wingman_position, true, std::atan2(direction.y, direction.x) * RAD2DEG);
         spell_manager.set_last_player_velocity(Vector2Scale(direction, 975.0F));
     }
 }
@@ -171,12 +171,16 @@ void Player::hit() {
     --hp;
 }
 
+void Player::debug_invincible() {
+    invincible_timer = 9999.0F;
+}
+
 // 图像
 void Player::draw() const{
     if (!is_alive()) return;
     if (is_invincible() && static_cast<int>(GetTime() * 10) % 2 == 0) return; // 无敌闪烁
 
-    constexpr float scale = 1.25F;
+    const float scale = 1.25F;
     const Texture2D& orb = spell_manager.blue_texture;
     const Rectangle orb_src{0.0F, 0.0F, static_cast<float>(orb.width), static_cast<float>(orb.height)};
     const float orb_width = orb_src.width * scale;

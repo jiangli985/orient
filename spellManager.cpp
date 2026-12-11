@@ -3,10 +3,7 @@
 #include "motion.h"
 #include "raymath.h"
 #include <cmath>
-
-namespace {
-constexpr float hit_duration = 0.18F;
-}
+#include <utility>
 
 SpellManager::SpellManager() {
     Image blue_sheet = LoadImage("asset/yin_yang_01.png"); // 读取自机弹贴图到内存
@@ -34,11 +31,12 @@ SpellManager::~SpellManager() {
 
 void SpellManager::update() {
     const float dt = GetFrameTime();
+    const float hit_duration = 0.18F; // 命中特效存在时长
     for (auto& spell : hit_spells) {
         spell.time += dt;
         spell.position = Vector2Add(spell.position, Vector2Scale(spell.velocity, dt));
     }
-    std::erase_if(hit_spells, [](const Spell& spell) {
+    std::erase_if(hit_spells, [hit_duration](const Spell& spell) {
         return spell.time >= hit_duration;
     });
 
@@ -81,7 +79,7 @@ void SpellManager::draw_player_spells() const {
         const Rectangle dest{spell.position.x, spell.position.y,
                              spell.frame_rec.width * scale, spell.frame_rec.height * scale};
         DrawTexturePro(spell.texture, spell.frame_rec, dest,
-                       {dest.width / 2.0F, dest.height / 2.0F}, 0.0F, faded);
+                       {dest.width / 2.0F, dest.height / 2.0F}, spell.angle, faded);
     }
 }
 
@@ -101,6 +99,14 @@ void SpellManager::add_player_spell(const Vector2& position, bool from_wingman) 
     const float speed = from_wingman ? 975.0F : 1170.0F;
     player_spells.emplace_back(frame, position, Vector2{0.0F, -speed}, Vector2{},
                                8.0F, motion_constant, texture);
+}
+
+void SpellManager::add_player_spell(const Vector2& position, bool from_wingman, float angle) {
+    const Rectangle frame{0.0F, 0.0F, 16.0F, from_wingman ? 16.0F : 64.0F};
+    const Texture2D& texture = from_wingman ? wingman_shot_texture : main_shot_texture;
+    const float speed = from_wingman ? 975.0F : 1170.0F;
+    player_spells.emplace_back(frame, position, Vector2{0.0F, -speed}, Vector2{},
+                               8.0F, motion_constant, texture, angle);
 }
 
 void SpellManager::set_last_player_velocity(const Vector2& velocity) {
@@ -132,7 +138,19 @@ void SpellManager::add_enemy_spell(
         const Vector2& angularvelocity,
         float radius,
         std::function<Vector2(Spell&)> motion) {
-    enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius, motion, red_texture);
+    enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius, motion, main_hit_texture);
+}
+
+void SpellManager::add_enemy_spell(
+        const Rectangle frame_rec,
+        const Vector2& position,
+        const Vector2& velocity,
+        const Vector2& angularvelocity,
+        float radius,
+        std::function<Vector2(Spell&)> motion,
+        float angle) {
+    enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius,
+                              motion, main_hit_texture, angle);
 }
 
 Spell::Spell(
@@ -149,8 +167,29 @@ Spell::Spell(
       position(position),
       velocity(velocity),
       angularvelocity(angularvelocity),
-      time(static_cast<float>(GetTime())),
-      motion(motion) {}
+      time(0.0F),
+      motion(motion) {angle = std::atan2(velocity.y, velocity.x) * RAD2DEG;}//由速度算出来
+
+Spell::Spell(
+        const Rectangle frame_rec,
+        const Vector2& position,
+        const Vector2& velocity,
+        const Vector2& angularvelocity,
+        float radius,
+        std::function<Vector2(Spell&)> motion,
+        const Texture2D& texture,
+        float angle)
+    : frame_rec(frame_rec),
+      texture(texture),
+      radius(radius),
+      position(position),
+      velocity(velocity),
+      angularvelocity(angularvelocity),
+      time(0.0F),
+      motion(motion), angle(angle) {}//直接输入
+
+
+
 
 Vector2 Spell::texture_position() const {
     return {position.x - frame_rec.width / 2.0F, position.y - frame_rec.height / 2.0F};
@@ -165,5 +204,10 @@ void Spell::update() {
 }
 
 void Spell::draw() const {
-    DrawTextureRec(texture, frame_rec, texture_position(), WHITE);
+    // 贴图长轴本来就是横的，直接对齐朝向
+    const float rotation = angle;
+    const float scale = 1.5F;
+    const Rectangle dest{position.x, position.y, frame_rec.width * scale, frame_rec.height * scale};
+    DrawTexturePro(texture, frame_rec, dest,
+                   {dest.width / 2.0F, dest.height / 2.0F}, rotation, WHITE);
 }

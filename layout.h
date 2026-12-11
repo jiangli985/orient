@@ -6,8 +6,8 @@
 #include <format>
 
 // AI 帮助完成：战斗区与 HUD 的布局矩形，供绘制裁剪、出生点、限位、出界清理共用
-inline constexpr Rectangle BATTLE_AREA{32.0F, 20.0F, 624.0F, 728.0F};
-inline constexpr Rectangle HUD_AREA{688.0F, 20.0F, 304.0F, 728.0F};
+inline const Rectangle BATTLE_AREA{32.0F, 20.0F, 624.0F, 728.0F};
+inline const Rectangle HUD_AREA{688.0F, 20.0F, 304.0F, 728.0F};
 
 // AI 帮助完成：HUD 改为画在右侧 HUD_AREA 内，操作说明和 FPS 放在底部
 inline void draw_hud(const Player& p) {
