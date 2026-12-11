@@ -4,15 +4,16 @@
 #include "motion.h"
 #include "player.h"
 #include "spellManager.h"
-#include <functional>
+using std::function;
 
 class Enemy{
 private:
     Texture2D texture;
     Vector2 position;
-    int hp = 600;
+    int hp = 800;
     int max_hp = hp;
-    int stage = 0;                 // 阶段：0 普通，1 螺旋，2 黄金角
+    int stage = 0;                 // 阶段：0 普通，1 螺旋，2 黄金角，3 追踪
+    const Player* target = nullptr; // 玩家，供追踪弹瞄准
     float invincible_timer = 0.0f; // 剩余无敌时间
     float radius = 12.0f;          // 判定半径
     int frame = 0;                 // 当前帧
@@ -26,6 +27,7 @@ private:
     void normal();
     void spiral();
     void gold();
+    void aimed();
 
 public:
     // 构造函数
@@ -36,7 +38,7 @@ public:
     void draw() const;
     void hit(int damage);
     void aim(const Player& player);
-    std::function<void()> status {[this](){gold();}}; // 当前行为的更新函数
+    function<void()> status {[this](){aimed();}}; // 当前行为的更新函数
     // 接口函数
     bool is_alive() const;
     Vector2 get_position() const;

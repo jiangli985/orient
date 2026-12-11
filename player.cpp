@@ -4,6 +4,9 @@
 #include "motion.h"
 #include "raymath.h"
 #include <cmath>
+using std::exp;
+using std::atan2;
+using std::fmod;
 
 Player::Player(Vector2 position, SpellManager& sm):position(position), spell_manager(sm){
     texture = LoadTexture("asset/character_and_spell.png");
@@ -41,6 +44,7 @@ void Player::dead(){
     if (revive_cards <= 0) return; // 没复活卡，一直躺着
 
     --revive_cards; // 消耗复活卡，满血回来并短暂无敌
+    position = revive_point;
     hp = 3;
     invincible_timer = invincible_time;
     status = [this](){ invincible(); };
@@ -48,8 +52,11 @@ void Player::dead(){
 
 void Player::update(){
 
-    if (!is_alive()) return;
-    status();
+    status(); // 阵亡时也要跑，由死亡状态负责复活
+    if (!is_alive()) {
+        position.y = 9999.0F; // 死了移到屏幕下方极远处，供瞄准
+        return;
+    }
     if (shoot_timer > 0) shoot_timer -= GetFrameTime();
 
     const bool slow_mode = IsKeyDown(KEY_LEFT_SHIFT);
@@ -89,7 +96,7 @@ void Player::update(){
     const float trail_distance = slow_mode ? 3.0F : 5.0F;
     const Vector2 target_trail = Vector2Scale(move_direction, -trail_distance);
     const float trail_transition_time = 0.08F;
-    const float follow = 1.0F - std::exp(-3.0F * dt / trail_transition_time);
+    const float follow = 1.0F - exp(-3.0F * dt / trail_transition_time);
     rear_orb_trail = Vector2Lerp(rear_orb_trail, target_trail, follow);
 
     // 高速形态
@@ -154,14 +161,14 @@ void Player::aim(const Enemy& enemy) {
 
     // 主机弹朝敌人发射
     const Vector2 main_direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), position));
-    spell_manager.add_player_spell(position, false, std::atan2(main_direction.y, main_direction.x) * RAD2DEG);
+    spell_manager.add_player_spell(position, false, atan2(main_direction.y, main_direction.x) * RAD2DEG);
     spell_manager.set_last_player_velocity(Vector2Scale(main_direction, 1170.0F));
 
     // 僚机弹从各自位置朝敌人发射
     for (const Vector2& offset : wingman_offsets) {
         const Vector2 wingman_position = Vector2Add(position, offset);
         const Vector2 direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), wingman_position));
-        spell_manager.add_player_spell(wingman_position, true, std::atan2(direction.y, direction.x) * RAD2DEG);
+        spell_manager.add_player_spell(wingman_position, true, atan2(direction.y, direction.x) * RAD2DEG);
         spell_manager.set_last_player_velocity(Vector2Scale(direction, 975.0F));
     }
 }
@@ -186,7 +193,7 @@ void Player::draw() const{
     const float orb_width = orb_src.width * scale;
     const float orb_height = orb_src.height * scale;
     const Vector2 orb_origin{orb_width / 2.0F, orb_height / 2.0F};
-    const float rotation = static_cast<float>(std::fmod(GetTime() * 180.0, 360.0));
+    const float rotation = static_cast<float>(fmod(GetTime() * 180.0, 360.0));
     for (const Vector2& offset : wingman_offsets) {
         const Rectangle orb_dest{position.x + offset.x, position.y + offset.y, orb_width, orb_height};
         DrawTexturePro(orb, orb_src, orb_dest, orb_origin, rotation, WHITE);

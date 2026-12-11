@@ -4,6 +4,8 @@
 #include "spellManager.h"
 #include <functional>
 #include <vector>
+using std::vector;
+using std::function;
 
 class Enemy;
 
@@ -11,8 +13,9 @@ class Player{
 private:
     Texture2D texture;   // 贴图，左上角第一帧
     Vector2 position;
+    const Vector2 revive_point{344.0F, 680.0F}; // 复活点，战斗区底部中轴
     Vector2 rear_orb_trail{}; // 后排僚机的拖尾偏移
-    std::vector<Vector2> wingman_offsets;
+    vector<Vector2> wingman_offsets;
     float speed = 300.0f;
     float slow = 0.4f;   // 按住 Shift 时速度的倍率
     float orb_transition = 0.0F; // 阴阳玉由高速形态切到低速形态的进度
@@ -42,7 +45,7 @@ public:
 
     // 行为函数
     void update();
-    std::function<void()> status {[this](){normal();}}; // 当前状态的更新函数，切换时重新赋值
+    function<void()> status {[this](){normal();}}; // 当前状态的更新函数，切换时重新赋值
     void draw() const;
     void shoot();
     void aim(const Enemy& enemy); // 自机狙

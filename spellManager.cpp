@@ -4,6 +4,9 @@
 #include "raymath.h"
 #include <cmath>
 #include <utility>
+using std::erase_if;
+using std::function;
+using std::atan2;
 
 SpellManager::SpellManager() {
     Image blue_sheet = LoadImage("asset/yin_yang_01.png"); // 读取自机弹贴图到内存
@@ -36,7 +39,7 @@ void SpellManager::update() {
         spell.time += dt;
         spell.position = Vector2Add(spell.position, Vector2Scale(spell.velocity, dt));
     }
-    std::erase_if(hit_spells, [hit_duration](const Spell& spell) {
+    erase_if(hit_spells, [hit_duration](const Spell& spell) {
         return spell.time >= hit_duration;
     });
 
@@ -79,7 +82,7 @@ void SpellManager::draw_player_spells() const {
         const Rectangle dest{spell.position.x, spell.position.y,
                              spell.frame_rec.width * scale, spell.frame_rec.height * scale};
         DrawTexturePro(spell.texture, spell.frame_rec, dest,
-                       {dest.width / 2.0F, dest.height / 2.0F}, spell.angle, faded);
+                       {dest.width / 2.0F, dest.height / 2.0F}, 0.0F, faded);
     }
 }
 
@@ -137,7 +140,7 @@ void SpellManager::add_enemy_spell(
         const Vector2& velocity,
         const Vector2& angularvelocity,
         float radius,
-        std::function<Vector2(Spell&)> motion) {
+        function<Vector2(Spell&)> motion) {
     enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius, motion, main_hit_texture);
 }
 
@@ -147,7 +150,7 @@ void SpellManager::add_enemy_spell(
         const Vector2& velocity,
         const Vector2& angularvelocity,
         float radius,
-        std::function<Vector2(Spell&)> motion,
+        function<Vector2(Spell&)> motion,
         float angle) {
     enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius,
                               motion, main_hit_texture, angle);
@@ -159,7 +162,7 @@ Spell::Spell(
         const Vector2& velocity,
         const Vector2& angularvelocity,
         float radius,
-        std::function<Vector2(Spell&)> motion,
+        function<Vector2(Spell&)> motion,
         const Texture2D& texture)
     : frame_rec(frame_rec),
       texture(texture),
@@ -168,7 +171,7 @@ Spell::Spell(
       velocity(velocity),
       angularvelocity(angularvelocity),
       time(0.0F),
-      motion(motion) {angle = std::atan2(velocity.y, velocity.x) * RAD2DEG;}//由速度算出来
+      motion(motion) {angle = atan2(velocity.y, velocity.x) * RAD2DEG;}//由速度算出来
 
 Spell::Spell(
         const Rectangle frame_rec,
@@ -176,7 +179,7 @@ Spell::Spell(
         const Vector2& velocity,
         const Vector2& angularvelocity,
         float radius,
-        std::function<Vector2(Spell&)> motion,
+        function<Vector2(Spell&)> motion,
         const Texture2D& texture,
         float angle)
     : frame_rec(frame_rec),

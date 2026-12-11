@@ -4,6 +4,8 @@
 #include "raylib.h"
 #include <functional>
 #include <vector>
+using std::vector;
+using std::function;
 
 struct Spell {
 
@@ -14,14 +16,15 @@ struct Spell {
     Vector2 velocity;
     Vector2 angularvelocity; // 加速度
     float angle; // 朝向（度）
+    bool aimed = false; // 是否已瞄准发射，默认没有
     float time;
 
-    std::function<Vector2(Spell&)> motion;
+    function<Vector2(Spell&)> motion;
     Spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
-          const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion,
+          const Vector2& angularvelocity, float radius, function<Vector2(Spell&)> motion,
           const Texture2D& texture);
     Spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
-          const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion,
+          const Vector2& angularvelocity, float radius, function<Vector2(Spell&)> motion,
           const Texture2D& texture, float angle);
     Vector2 texture_position() const;
     void update();
@@ -32,8 +35,8 @@ struct SpellManager {
 
     Texture2D blue_texture; // 自机弹贴图
     Texture2D red_texture; // 敌弹贴图
-    std::vector<Spell> enemy_spells; // 存储所有魔法弹的容器
-    std::vector<Spell> player_spells;
+    vector<Spell> enemy_spells; // 存储所有魔法弹的容器
+    vector<Spell> player_spells;
     SpellManager();
     ~SpellManager();
 
@@ -47,16 +50,16 @@ struct SpellManager {
     void set_last_player_velocity(const Vector2& velocity);
     void add_player_impact(const Spell& spell);
     void add_enemy_spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
-                         const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion);
+                         const Vector2& angularvelocity, float radius, function<Vector2(Spell&)> motion);
     void add_enemy_spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
-                         const Vector2& angularvelocity, float radius, std::function<Vector2(Spell&)> motion,
+                         const Vector2& angularvelocity, float radius, function<Vector2(Spell&)> motion,
                          float angle);
 
 private:
     Texture2D main_shot_texture;
     Texture2D main_hit_texture;
     Texture2D wingman_shot_texture;
-    std::vector<Spell> hit_spells;
+    vector<Spell> hit_spells;
 };
 
 #endif

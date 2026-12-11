@@ -1,6 +1,9 @@
 #include "enemy.h"
 #include "motion.h"
 #include <cmath>
+using std::max;
+using std::powf;
+using std::sqrt;
 void Enemy::normal() {
     if (hp <= 0) { // 阵亡：满血、无敌，进入螺旋
         stage = 1;
@@ -42,8 +45,12 @@ void Enemy::spiral(){
 }
 void Enemy::gold(){
     static int count = 0;
-    if (hp <= 0) { // 最终阵亡：没射出的卡全部放出
+    if (hp <= 0) { // 阵亡：放完余卡，满血、无敌，进入追踪
         count = 0;
+        stage = 3;
+        hp = max_hp;
+        invincible_timer = 2.0F;
+        status = [this](){ aimed(); };
         return;
     }
 
@@ -54,7 +61,7 @@ void Enemy::gold(){
 
     cooldown += GetFrameTime();
     const float interval = (count == 0 || count == 100) ? stay
-        : std::max(0.01F, 0.1F * std::powf(0.85F, count)); // 指数加速
+        : max(0.01F, 0.1F * powf(0.85F, count)); // 指数加速
     if (cooldown < interval) return;
     cooldown = 0.0F;
 
@@ -64,7 +71,7 @@ void Enemy::gold(){
     }
     ++count;
 
-    const float distance = c * std::sqrt(count);
+    const float distance = c * sqrt(count);
     const Vector2 direction = Vector2Rotate({1.0F, 0.0F}, angle);
     const Vector2 target = Vector2Add(position, Vector2Scale(direction, distance));
     const Vector2 launch_velocity = Vector2Scale(direction, 700.0F);
@@ -72,6 +79,29 @@ void Enemy::gold(){
                                   [launch_velocity](Spell& spell) {
                                       return count == 0 ? launch_velocity : spell.velocity;
                                   }, angle * RAD2DEG);
+}
+void Enemy::aimed(){
+    if (hp <= 0) return; // 最终阵亡
+
+    static float cooldown = 0.0F;
+    static int count = 0;
+    static bool base = false;
+
+    if (!base) { // 一圈随角色存在的卡牌
+        base = true;
+        spawn_ring(spell_manager, position, target, &hp, 36, 999.0F);
+    }
+
+    cooldown += GetFrameTime();
+    if (count < 5) {
+        if (cooldown < 0.6F) return;
+        cooldown = 0.0F;
+        ++count;
+        spawn_ring(spell_manager, position, target, &hp, 36, 2.4F - 0.4F * count); // 依次蓄力发射
+    } else if (cooldown >= 2.0F) { // 大冷却，等追踪弹全部飞出
+        cooldown = 0.0F;
+        count = 0;
+    }
 }
 
 
@@ -86,7 +116,10 @@ Enemy::~Enemy() {
 
 void Enemy::update() {
     status(); // 阵亡时也要跑，由状态函数负责复活
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        position.y = 9999.0F; // 死了移到屏幕下方极远处，供瞄准
+        return;
+    }
     if (invincible_timer > 0.0F) invincible_timer -= GetFrameTime();
     shoot_timer += GetFrameTime();
     frame_timer += GetFrameTime();
@@ -102,7 +135,8 @@ void Enemy::draw() const {
     if (!is_alive()) return;
     const float scale = 1.5F;
     const Rectangle frame_rec{64.0F * frame, 0.0F, 64.0F, 96.0F};
-    const Rectangle dest{position.x - 32.0F * scale, position.y - 48.0F * scale, 64.0F * scale, 96.0F * scale};
+    const Rectangle dest{position.x - 32.0F * scale, position.y - 48.0F * scale,
+                         64.0F * scale, 96.0F * scale};
     DrawTexturePro(texture, frame_rec, dest, {0.0F, 0.0F}, 0.0F, WHITE);
 }
 
@@ -117,6 +151,7 @@ Vector2 Enemy::get_position() const { return position; }
 float Enemy::get_radius() const { return radius; }
 
 void Enemy::aim(const Player& player) {
+    target = &player;
     if (!is_alive() || !player.is_alive() || stage > 0) return;
 
     aim_timer += GetFrameTime();
