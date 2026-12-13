@@ -11,13 +11,18 @@ struct Spell {
 
     Rectangle frame_rec;
     Texture2D texture{};
-    float radius; //半径
+    float radius; // 判定半径
+    float length = 0.0F; // 普通弹为 0，激光为光束长度
     Vector2 position;
     Vector2 velocity;
     Vector2 angularvelocity; // 加速度
     float angle; // 朝向（度）
     bool aimed = false; // 是否已瞄准发射，默认没有
     float time;
+    inline static const float laser_warning = 0.8F; // 激光预警时长
+    inline static const float laser_duration = 2.0F; // 激光持续时长
+    bool laser_hit = false; // 每束激光只扣一次血
+    vector<Vector2> laser_points; // 激光中心线，绘制和碰撞共用
 
     function<Vector2(Spell&)> motion;
     Spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
@@ -53,7 +58,7 @@ struct SpellManager {
                          const Vector2& angularvelocity, float radius, function<Vector2(Spell&)> motion);
     void add_enemy_spell(Rectangle frame_rec, const Vector2& position, const Vector2& velocity,
                          const Vector2& angularvelocity, float radius, function<Vector2(Spell&)> motion,
-                         float angle);
+                         float angle, float length = 0.0F);
 
 private:
     Texture2D main_shot_texture;

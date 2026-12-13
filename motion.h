@@ -25,6 +25,23 @@ inline Vector2 motion_constant(Spell& spell) {
     return spell.velocity;
 }
 
+// 正弦激光：发射点固定，波峰沿发射方向移动
+inline Vector2 motion_laser(Spell& spell) {
+    const float amplitude = 40.0F;   // 振幅（像素）
+    const float wavelength = 240.0F; // 波长（像素）
+    const float wave_speed = 240.0F; // 波峰前进速度（像素/秒）
+    const int segments = 100;
+    spell.laser_points.resize(segments + 1);
+    for (int i = 0; i <= segments; ++i) {
+        const float distance = spell.length * i / segments;
+        const float phase = 2.0F * PI * (distance - wave_speed * spell.time) / wavelength;
+        const float scale = min(1.0F, distance / 60.0F); // 前 60 像素逐渐展开
+        const float offset = amplitude * scale * sin(phase);
+        spell.laser_points[i] = Vector2Add(spell.position, Vector2Rotate({distance, offset}, spell.angle * DEG2RAD));
+    }
+    return {};
+}
+
 // 公转加速，发射前向中心蓄力，飞行中逐渐转向玩家并减速
 inline Vector2 motion_aim(Spell& spell, const Player* target, const Vector2& center,
                           float fire_time) {
@@ -67,16 +84,16 @@ inline Vector2 motion_aim(Spell& spell, const Player* target, const Vector2& cen
     return {speed * cos(rad), speed * sin(rad)};
 }
 
-// 绕中心生成一圈卡牌，fire_time 秒后蓄力发射；血量归零时全部立即发射
+// 追踪阶段结束时，只有常驻外圈停转并延迟散射
 inline void spawn_ring(SpellManager& spell_manager, const Vector2& center, const Player* target,
-                       const int* hp, int total, float fire_time) {
+                       const bool* orbiting, int total, float fire_time) {
     for (int i = 0; i < total; ++i) {
         const float angle = i * 360.0F / total * DEG2RAD;
         const Vector2 direction = Vector2Rotate({1.0F, 0.0F}, angle);
         const Vector2 spawn_position = Vector2Add(center, Vector2Scale(direction, 150.0F));
         spell_manager.add_enemy_spell({0.0F, 0.0F, 16.0F, 16.0F}, spawn_position, {}, {}, 8.0F,
-                                      [center, target, hp, fire_time, wait = 0.0F](Spell& spell) mutable {
-                                          if (*hp <= 0 && fire_time == 999.0F) {
+                                      [center, target, orbiting, fire_time, wait = 0.0F](Spell& spell) mutable {
+                                          if (orbiting && !*orbiting) {
                                               if (Vector2LengthSqr(spell.velocity) > 0.0F) return spell.velocity;
                                               const float scatter_delay = 1.0F; // 停转后到散射的间隔
                                               wait += GetFrameTime();

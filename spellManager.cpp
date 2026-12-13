@@ -57,6 +57,11 @@ void SpellManager::update() {
     }
     for (auto it = enemy_spells.begin(); it != enemy_spells.end();) {
         it->update();
+        if (it->length > 0.0F) {
+            if (it->time >= Spell::laser_warning + Spell::laser_duration) it = enemy_spells.erase(it);
+            else ++it;
+            continue;
+        }
 
         // 用贴图左上角和宽高判断子弹是否还在战斗区
         const Vector2 top_left = it->texture_position();
@@ -151,9 +156,10 @@ void SpellManager::add_enemy_spell(
         const Vector2& angularvelocity,
         float radius,
         function<Vector2(Spell&)> motion,
-        float angle) {
-    enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius,
-                              motion, main_hit_texture, angle);
+        float angle, float length) {
+    Spell& spell = enemy_spells.emplace_back(frame_rec, position, velocity, angularvelocity, radius,
+                                            motion, main_hit_texture, angle);
+    spell.length = length;
 }
 
 Spell::Spell(
@@ -207,6 +213,23 @@ void Spell::update() {
 }
 
 void Spell::draw() const {
+    if (length > 0.0F) {
+        const auto draw_wave = [this](float width, Color color) {
+            for (size_t i = 1; i < laser_points.size(); ++i) {
+                DrawLineEx(laser_points[i - 1], laser_points[i], width, color);
+                DrawCircleV(laser_points[i], width / 2.0F, color); // 补齐相邻线段的接缝
+            }
+            DrawCircleV(position, width / 2.0F, color);
+        };
+        if (time < laser_warning) {
+            draw_wave(2.0F, Fade(RED, 0.65F));
+        } else {
+            const float width = radius * 2.0F;
+            draw_wave(width, RED);
+            draw_wave(width * 0.4F, WHITE);
+        }
+        return;
+    }
     // 贴图长轴本来就是横的，直接对齐朝向
     const float rotation = angle;
     const float scale = 1.5F;

@@ -81,15 +81,22 @@ void Enemy::gold(){
                                   }, angle * RAD2DEG);
 }
 void Enemy::aimed(){
-    if (hp <= 0) return; // 最终阵亡
+    static bool base = false;
+    if (hp <= 0) { // 外圈停转，满血、无敌，进入激光
+        base = false;
+        stage = 4;
+        hp = max_hp;
+        invincible_timer = 2.0F;
+        status = [this](){ laser(); };
+        return;
+    }
 
     static float cooldown = 0.0F;
     static int count = 0;
-    static bool base = false;
 
     if (!base) { // 一圈随角色存在的卡牌
         base = true;
-        spawn_ring(spell_manager, position, target, &hp, 36, 999.0F);
+        spawn_ring(spell_manager, position, target, &base, 36, 999.0F);
     }
 
     cooldown += GetFrameTime();
@@ -97,13 +104,28 @@ void Enemy::aimed(){
         if (cooldown < 0.6F) return;
         cooldown = 0.0F;
         ++count;
-        spawn_ring(spell_manager, position, target, &hp, 36, 2.4F - 0.4F * count); // 依次蓄力发射
+        spawn_ring(spell_manager, position, target, nullptr, 36, 2.4F - 0.4F * count); // 依次蓄力发射
     } else if (cooldown >= 2.0F) { // 大冷却，等追踪弹全部飞出
         cooldown = 0.0F;
         count = 0;
     }
 }
 
+void Enemy::laser(){ // 激光
+    if (hp <= 0 || !target || !target->is_alive()) return;
+
+    static float cooldown = 0.0F;
+    const float wait = 1.2F; // 激光结束后的间隔
+    if (cooldown > 0.0F) {
+        cooldown -= GetFrameTime();
+        return;
+    }
+    cooldown = Spell::laser_warning + Spell::laser_duration + wait;
+
+    const Vector2 direction = Vector2Subtract(target->get_position(), position);
+    const float angle = atan2(direction.y, direction.x) * RAD2DEG;
+    spell_manager.add_enemy_spell({}, position, {}, {}, 8.0F, motion_laser, angle, 1000.0F);
+}
 
 
 Enemy::Enemy(Vector2 position, SpellManager& sm) : position(position), spell_manager(sm) {
