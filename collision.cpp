@@ -1,5 +1,5 @@
 #include "collision.h"
-
+// 使用了raylib自带的checkcollisionCircles
 float player_judge(Player& player, SpellManager& spell_manager) {
     float count = 0.0F; // 总伤害
 
