@@ -17,11 +17,17 @@ float player_judge(Player& player, SpellManager& spell_manager) {
                 }
             }
             ++it;
-        } else if (CheckCollisionCircles(player.get_position(), player.get_radius(), it->position, it->radius)) {
+        } else {
+            // 内联的平方距离比较，省掉每帧几千次碰撞函数调用
+            const float dx = player.get_position().x - it->position.x;
+            const float dy = player.get_position().y - it->position.y;
+            const float reach = player.get_radius() + it->radius;
+            if (dx * dx + dy * dy > reach * reach) {
+                ++it;
+                continue;
+            }
             count += 1.0F;
             it = spell_manager.enemy_spells.erase(it);
-        } else {
-            ++it;
         }
     }
     return count;
@@ -40,18 +46,4 @@ float enemy_judge(Enemy& enemy, SpellManager& spell_manager) {
         }
     }
     return count;
-}
-
-void update(Player& player, Enemy& enemy, SpellManager& spell_manager) {
-    if (!player.is_alive() || !enemy.is_alive()) return; // getstatus
-
-    // 玩家：每颗命中扣 1 血（hit 内部处理无敌/死亡）
-    const float player_damage = player_judge(player, spell_manager);
-    for (int i = 0; i < static_cast<int>(player_damage); ++i) {
-        player.hit();
-    }
-
-    // 敌人：累加伤害后一次结算
-    const float enemy_damage = enemy_judge(enemy, spell_manager);
-    if (enemy_damage > 0.0F) enemy.hit(static_cast<int>(enemy_damage));
 }

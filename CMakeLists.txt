@@ -3,8 +3,7 @@ cmake_minimum_required(VERSION 3.10)
 project(orient)
 
 set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_BUILD_TYPE Debug) #如果使用CLion或Visual Studio，请注释掉这一行
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -finput-charset=UTF-8 -fexec-charset=UTF-8")
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
     add_compile_options(/utf-8)
 endif()
@@ -16,18 +15,28 @@ FetchContent_Declare(raylib GIT_REPOSITORY
         )
 FetchContent_MakeAvailable(raylib)
 
-add_executable(game 
+add_executable(game
         main.cpp
+        audio.cpp
+        audio.h
+        ui.cpp
+        game.cpp
         player.h
         player.cpp
         enemy.h
         enemy.cpp
+        attack.h
+        attack.cpp
         spellManager.h
         spellManager.cpp
         motion.h
-        layout.h
         collision.h
         collision.cpp
 )
 
 target_link_libraries(game raylib)
+
+add_custom_command(TARGET game POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/asset" "$<TARGET_FILE_DIR:game>/asset"
+        VERBATIM)

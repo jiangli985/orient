@@ -1,93 +1,53 @@
 #include "player.h"
-#include "enemy.h" // 自机狙需要敌人完整类型
-#include "layout.h"
-#include "motion.h"
+#include "audio.h"
+#include "enemy.h"
 #include "raymath.h"
+#include "spellManager.h"
+#include <algorithm>
 #include <cmath>
 using std::exp;
 using std::atan2;
 using std::fmod;
 
-Player::Player(Vector2 position, SpellManager& sm):position(position), spell_manager(sm){
-    texture = LoadTexture("asset/character_and_spell.png");
+void Player::use_card() {
+    if (invincible_cards <= 0 || invincible_timer > 3) return;
+    --invincible_cards;
+    invincible_timer = 3;
+    audio::play(audio::Shield);
 }
 
-Player::~Player(){
-    UnloadTexture(texture);
-}
+void Player::update(const vector<Enemy>& enemies) {
+    if (IsKeyPressed(KEY_X)) use_card();
+    if (IsKeyPressed(KEY_F)) debug_invincible();
+    if (IsKeyPressed(KEY_H)) hit();
 
-void Player::normal(){
-    if (IsKeyPressed(KEY_X) && invincible_cards > 0) { // 用无敌卡
-        --invincible_cards;
-        invincible_timer = 3.0f;
-        status = [this](){ invincible(); };
-        return;
-    }
-    if (hp <= 0) { // 血耗尽，进入死亡结算
-        status = [this](){ dead(); };
-    }
-}
+    Vector2 direction{};
+    if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)) --direction.x;
+    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) ++direction.x;
+    if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)) --direction.y;
+    if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) ++direction.y;
+    const bool slow_mode = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 
-void Player::invincible(){
-    if (IsKeyPressed(KEY_X) && invincible_cards > 0) { // 无敌中再用卡，时间回满
-        --invincible_cards;
-        invincible_timer = 3.0f;
-    }
-
-    invincible_timer -= GetFrameTime(); // 无敌倒计时，不叠加
-    if (invincible_timer <= 0) { // 无敌结束，回到普通
-        status = [this](){ normal(); };
-    }
-}
-
-void Player::dead(){
-    if (revive_cards <= 0) return; // 没复活卡，一直躺着
-
-    --revive_cards; // 消耗复活卡，满血回来并短暂无敌
-    position = revive_point;
-    hp = 3;
-    invincible_timer = invincible_time;
-    status = [this](){ invincible(); };
-}
-
-void Player::update(){
-
-    status(); // 阵亡时也要跑，由死亡状态负责复活
-    if (!is_alive()) {
-        position.y = 9999.0F; // 死了移到屏幕下方极远处，供瞄准
-        return;
-    }
-    if (shoot_timer > 0) shoot_timer -= GetFrameTime();
-
-    const bool slow_mode = IsKeyDown(KEY_LEFT_SHIFT);
-    float move_speed = speed;
-    if (slow_mode) move_speed *= slow;
-
-    const float orb_transition_time = 0.20F;
     const float dt = GetFrameTime();
+    invincible_timer = std::max(0.0F, invincible_timer - dt);
+    shoot_timer -= dt;
+    const float move_speed = speed * (slow_mode ? 0.4F : 1.0F);
+    const float orb_transition_time = 0.20F;
     const float orb_step = dt / orb_transition_time;
     orb_transition = Clamp(orb_transition + (slow_mode ? orb_step : -orb_step), 0.0F, 1.0F);
 
-    Vector2 direction{};
-    moving = false;
-    anim_row = 0;
-    if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))  { direction.x -= 1.0F; moving = true; anim_row = 1; }
-    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) { direction.x += 1.0F; moving = true; anim_row = 2; }
-    if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W))    { direction.y -= 1.0F; moving = true; }
-    if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S))  { direction.y += 1.0F; moving = true; }
+    const int next_row = direction.x < 0 ? 1 : direction.x > 0 ? 2 : 0;
+    anim_timer = anim_row == next_row ? anim_timer + dt : 0;
+    anim_row = next_row;
     const Vector2 previous_position = position;
     const Vector2 displacement = Vector2Scale(Vector2Normalize(direction), move_speed * dt);
     position = Vector2Add(position, displacement);
-
-    // 动画：静止时同样循环播放
-    anim_timer += GetFrameTime();
-    if (anim_timer >= 0.1F) {
-        anim_frame = (anim_frame + 1) % 8;
-        anim_timer = 0.0F;
+    if (revive_time > 0) { // 复活期间沿平滑曲线回到起点
+        revive_time -= dt;
+        const float u = Clamp(1.0F - revive_time / 0.6F, 0.0F, 1.0F);
+        position = Vector2Lerp(revive_from, PLAYER_START, u * u * (3 - 2 * u));
     }
 
-    // 不超出屏幕
-    // AI 帮助完成：移动限位改以战斗区为准
     position.x = Clamp(position.x, BATTLE_AREA.x + radius, BATTLE_AREA.x + BATTLE_AREA.width - radius);
     position.y = Clamp(position.y, BATTLE_AREA.y + radius, BATTLE_AREA.y + BATTLE_AREA.height - radius);
 
@@ -119,74 +79,53 @@ void Player::update(){
     }
 
     shoot();
-}
-
-bool Player::is_alive() const { return hp > 0 || revive_cards > 0; }
-bool Player::is_invincible() const { return invincible_timer > 0; }
-Vector2 Player::get_position() const { return position; }
-float Player::get_radius() const { return radius; }
-int Player::get_invincible_cards() const { return invincible_cards; }
-int Player::get_revive_cards() const { return revive_cards; }
-int Player::get_hp() const { return hp; }
-float Player::get_invincible_timer() const { return invincible_timer; }
-
-const char* Player::get_state_name() const {
-    if (!is_alive()) return "Dead";
-    if (is_invincible()) return "Invincible";
-    return "Normal";
+    const Enemy* nearest = nullptr;
+    for (const auto& enemy : enemies) {
+        if (!nearest || Vector2DistanceSqr(position, enemy.get_position()) <
+                        Vector2DistanceSqr(position, nearest->get_position())) nearest = &enemy;
+    }
+    aim(nearest);
+    if (nearest) spell_manager.guide_wingmen(nearest->get_position());
 }
 
 void Player::shoot() {
     if (shoot_timer > 0.0F) return;
-    shoot_timer = shoot_cool_down;
+    shoot_timer += cooldown;
+    audio::play(audio::Shot);
     spell_manager.add_player_spell({position.x - 10.0F, position.y - 16.0F});
     spell_manager.add_player_spell({position.x + 10.0F, position.y - 16.0F});
 }
 
-void Player::aim(const Enemy& enemy) {
-    if (!is_alive()) return;
-
+void Player::aim(const Enemy* enemy) {
     const float aim_cool_down = 0.125F;
     aim_timer += GetFrameTime();
     if (aim_timer < aim_cool_down) return;
-    aim_timer = 0.0F;
+    aim_timer -= aim_cool_down;
 
-    // 没有目标时僚机直线发射
-    if (!enemy.is_alive()) {
-        for (const Vector2& offset : wingman_offsets) {
-            spell_manager.add_player_spell(Vector2Add(position, offset), true);
-        }
-        return;
-    }
+    for (const Vector2& offset : wingman_offsets)
+        spell_manager.add_player_spell(Vector2Add(position, offset), true);
 
-    // 主机弹朝敌人发射
-    const Vector2 main_direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), position));
-    spell_manager.add_player_spell(position, false, atan2(main_direction.y, main_direction.x) * RAD2DEG);
-    spell_manager.set_last_player_velocity(Vector2Scale(main_direction, 1170.0F));
-
-    // 僚机弹从各自位置朝敌人发射
-    for (const Vector2& offset : wingman_offsets) {
-        const Vector2 wingman_position = Vector2Add(position, offset);
-        const Vector2 direction = Vector2Normalize(Vector2Subtract(enemy.get_position(), wingman_position));
-        spell_manager.add_player_spell(wingman_position, true, atan2(direction.y, direction.x) * RAD2DEG);
-        spell_manager.set_last_player_velocity(Vector2Scale(direction, 975.0F));
-    }
+    if (!enemy) return;
+    const Vector2 direction = Vector2Normalize(Vector2Subtract(enemy->get_position(), position));
+    spell_manager.add_player_spell(position, false, atan2(direction.y, direction.x) * RAD2DEG);
+    spell_manager.set_last_player_velocity(Vector2Scale(direction, 1170.0F));
 }
 
 void Player::hit() {
     if (!is_alive() || is_invincible()) return;
     --hp;
+    invincible_timer = 2;
+    if (hp == 0 && revive_cards > 0) {
+        --revive_cards;
+        revive_from = position;
+        revive_time = 0.6F; // 从阵亡处滑回起点
+        hp = max_hp;
+        audio::play(audio::Revive);
+    } else audio::play(audio::Hurt);
 }
 
-void Player::debug_invincible() {
-    invincible_timer = 9999.0F;
-}
-
-// 图像
-void Player::draw() const{
+void Player::draw(Texture2D texture) const {
     if (!is_alive()) return;
-    if (is_invincible() && static_cast<int>(GetTime() * 10) % 2 == 0) return; // 无敌闪烁
-
     const float scale = 1.25F;
     const Texture2D& orb = spell_manager.blue_texture;
     const Rectangle orb_src{0.0F, 0.0F, static_cast<float>(orb.width), static_cast<float>(orb.height)};
@@ -199,10 +138,14 @@ void Player::draw() const{
         DrawTexturePro(orb, orb_src, orb_dest, orb_origin, rotation, WHITE);
     }
 
-    Rectangle src{16.0F + 32.0F * anim_frame, 16.0F + 48.0F * anim_row, 32.0F, 48.0F};
+    const Rectangle src{float(static_cast<int>(anim_timer * 10) % 8 * 32), float(anim_row * 48),
+                        float(32), float(48)};
     const float width = src.width * scale;
     const float height = src.height * scale;
     const Rectangle dest{position.x - width / 2.0F, position.y - height / 2.0F, width, height};
-    DrawTexturePro(texture, src, dest, {0.0F, 0.0F}, 0.0F, WHITE);
-    DrawCircleV(position, radius, RED); // 判定点
+    const bool blink = is_invincible() && static_cast<int>(GetTime() * 10) % 2 == 0;
+    DrawTexturePro(texture, src, dest, {}, 0, blink ? Fade(WHITE, 0.48F) : WHITE);
+    if (is_invincible()) DrawCircleLinesV(position, 30, SKYBLUE);
+    DrawCircleV(position, radius + 2, MAROON);
+    DrawCircleV(position, radius, WHITE);
 }

@@ -1,49 +1,60 @@
 #ifndef ENEMY_H
 #define ENEMY_H
-#include "raylib.h"
-#include "motion.h"
+#include "attack.h"
 #include "player.h"
-#include "spellManager.h"
-using std::function;
+#include <functional>
 
-class Enemy{
-private:
-    Texture2D texture;
-    Vector2 position;
-    int hp = 800;
-    int max_hp = hp;
-    int stage = 0;                 // 阶段：0 普通，1 螺旋，2 黄金角，3 追踪，4 激光
-    const Player* target = nullptr; // 玩家，供追踪弹瞄准
-    float invincible_timer = 0.0f; // 剩余无敌时间
-    float radius = 12.0f;          // 判定半径
-    int frame = 0;                 // 当前帧
-    float frame_timer = 0.0f;      // 动画计时
-    float shoot_timer = 0.0f;      // 开火冷却计时
-    float aim_timer = 0.0f;        // 自机狙冷却计时
-    float spell_angle = 0.0f;      // 弹幕发射角
-    SpellManager& spell_manager;   // 子弹管理器
-    
-    // status
-    void normal();
-    void spiral();
-    void gold();
-    void aimed();
-    void laser();
+struct Sheet {        // 贴图
+    const char* file;
+    int width, height;
+    vector<int> frames; // 每行有效帧数
+    int left, right, cast, special = -1; // 待机为第 0 行，负的移动行号表示水平镜像
+    float scale = 1.0F;
+    Rectangle source(int row, float seconds) const;
+};
 
+class Enemy {
 public:
-    // 构造函数
-    Enemy(Vector2 position, SpellManager& sm);
-    ~Enemy();
-    // 行为函数
-    void update();
-    void draw() const;
+    struct Phase {
+        const char* name;
+        int hp;
+        std::function<void(Enemy&, SpellManager&)> update;
+        bool approach = false; // 打空血后还需玩家靠近才算结束，期间敌人不动
+    };
+
+    struct Config {
+        const char* name;
+        Sheet sheet;
+        float radius;
+        std::function<Vector2(float)> movement;
+        vector<Phase> phases;
+    };
+
+    Enemy(const Config& config, Vector2 start);
+    void next_phase();
+    void update(SpellManager& spells, const Player& player);
+    void fire(SpellManager& spells, int slot, const Attack& attack);
     void hit(int damage);
-    void aim(const Player& player);
-    function<void()> status {[this](){normal();}}; // 当前行为的更新函数
-    // 接口函数
-    bool is_alive() const;
-    Vector2 get_position() const;
-    float get_radius() const;
+    Vector2 get_position() const { return position; }
+    float get_radius() const { return config->radius; }
+    const Phase& phase() const { return config->phases[phase_index]; }
+
+    const Config* config;
+    int phase_index = 0;
+    int hp;
+    float phase_time = 0;
+    int row = 0;
+    float frame_time = 0;
+    float intro = 0; // 阶段衔接演出剩余时间
+
+private:
+    Vector2 start; 
+    Vector2 position;   // 偏移量
+    float alive_time = 0;
+    float action_time = 0;
+    float action_cooldown = 0;
+    vector<AttackState> states;  // 攻击函数状态
+    const Player* target = nullptr; // 攻击目标
 };
 
 #endif
