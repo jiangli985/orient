@@ -2,6 +2,8 @@
 
 Orient 是一款用 C++20 和 raylib 编写的东方风格纵版弹幕射击游戏。你将操控博丽灵梦挑战七个关卡，穿过三波花雨，躲开双人夹击、螺旋弹幕和弯曲激光。灵梦会自动射击，四个阴阳玉会发射追踪灵符，你可以专心躲弹。
 
+[编译运行](#在-windows-上运行) · [操作](#操作) · [项目结构](#项目结构) · [常见问题](#常见问题)
+
 ![第一关 Lily 实机画面，灵梦在花雨弹幕中射击，右侧显示生命、卡片和用时](docs/gameplay.png)
 
 ## 在 Windows 上运行
@@ -46,7 +48,68 @@ cmake --build build --config Release --target game --parallel
 
 </details>
 
-## 从哪里改起
+## 项目结构
+
+源码都在项目根目录。下图把同名的 `.cpp` 和 `.h` 文件列在同一行。
+
+```text
+orient/
+├── CMakeLists.txt                     构建配置、raylib 依赖和资源复制
+├── main.cpp                           窗口初始化与主循环
+├── ui.cpp             ui.h            选人、战斗画面、状态栏和结算
+├── game.cpp           game.h          关卡流程、敌人配置和胜负判定
+├── player.cpp         player.h        自机移动、射击、无敌和复活
+├── enemy.cpp          enemy.h         敌人移动、动画和攻击阶段
+├── attack.cpp         attack.h        发射模式与各阶段的弹幕组合
+├── motion.h                           敌人与子弹的运动轨迹
+├── spellManager.cpp   spellManager.h  子弹、激光和命中特效
+├── collision.cpp      collision.h     自机与敌人的受击判定
+├── audio.cpp          audio.h         背景音乐与音效
+├── asset/
+│   ├── audio/                         音乐、音效和来源说明
+│   ├── sprite_sheets/                 自机与敌人动画图集
+│   ├── reimu_blocks/                  灵符、子弹和命中特效贴图
+│   └── *.png                          背景、边框和阴阳玉等贴图
+├── docs/
+│   └── gameplay.png                   实机截图
+└── README.md                          项目说明
+```
+
+### 战斗中的一帧
+
+`main.cpp` 每帧先调用 `UI::update()`，再调用 `UI::draw()`。战斗中，`Game` 先更新自机，再更新敌人，双方发射的子弹都由 `SpellManager` 管理。
+
+```mermaid
+flowchart LR
+    subgraph Actors["① 角色行动"]
+        direction TB
+        Game["Game::update<br/>推进关卡时间"] --> Player["Player<br/>移动与自动射击"]
+        Player --> Enemy["Enemy 与 Attack<br/>移动并按阶段发弹"]
+    end
+    subgraph Combat["② 弹幕与判定"]
+        direction TB
+        Spells["SpellManager<br/>更新双方子弹和激光"] --> Hit["collision.cpp<br/>检测双方是否命中"]
+        Hit --> Result["Game<br/>结算伤害与关卡进度"]
+    end
+    subgraph Output["③ 声音与画面"]
+        direction TB
+        Audio["audio::update<br/>更新背景音乐"] --> Draw["UI::battle<br/>绘制角色和弹幕"]
+        Draw --> Hud["UI::hud<br/>绘制右侧状态栏"]
+    end
+    Actors --> Combat --> Output
+
+    classDef view fill:#432239,stroke:#b87990,color:#fff1d5
+    classDef combat fill:#20364e,stroke:#719fc6,color:#e3f2ff
+    classDef logic fill:#19443c,stroke:#63b69b,color:#e5fff2
+    class Game,Player,Enemy combat
+    class Spells,Hit,Result logic
+    class Audio,Draw,Hud view
+    style Actors fill:transparent,stroke:#719fc6
+    style Combat fill:transparent,stroke:#63b69b
+    style Output fill:transparent,stroke:#b87990
+```
+
+### 从哪里改起
 
 | 想调整的内容 | 相关代码 |
 | --- | --- |
